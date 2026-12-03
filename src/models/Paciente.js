@@ -14,21 +14,22 @@ const pacienteSchema = new mongoose.Schema(
             trim: true
         },
 
+        // Opcional: el agendamiento público solo pide nombre, apellido y
+        // teléfono. La unicidad se aplica únicamente a los pacientes que
+        // sí tienen documento (ver índice parcial abajo).
         documento: {
             type: String,
-            required: true,
-            unique: true,
             trim: true
         },
 
         telefono: {
             type: String,
-            required: true
+            required: true,
+            trim: true
         },
 
         correo: {
             type: String,
-            required: true,
             lowercase: true,
             trim: true
         },
@@ -49,6 +50,18 @@ const pacienteSchema = new mongoose.Schema(
     {
         timestamps: true,
         versionKey: false
+    }
+);
+
+// Documento único solo cuando existe. Un índice `unique` normal trataría a
+// todos los pacientes sin documento como el mismo valor (null) y el segundo
+// fallaría con E11000.
+pacienteSchema.index(
+    { documento: 1 },
+    {
+        name: "documento_unico_si_existe",
+        unique: true,
+        partialFilterExpression: { documento: { $type: "string" } }
     }
 );
 
