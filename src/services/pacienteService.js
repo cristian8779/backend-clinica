@@ -41,20 +41,27 @@ const buscarPaciente = async (termino) => {
 
 const crearPaciente = async (datos) => {
 
-    const existeDocumento = await Paciente.findOne({
-        documento: datos.documento
-    });
+    // documento y correo son opcionales: solo se verifica duplicado si
+    // vienen, porque findOne({ campo: undefined }) devolvería cualquier
+    // paciente sin ese campo.
+    if (datos.documento) {
+        const existeDocumento = await Paciente.findOne({
+            documento: datos.documento
+        });
 
-    if (existeDocumento) {
-        throw new Error("Ya existe un paciente con ese documento.");
+        if (existeDocumento) {
+            throw new Error("Ya existe un paciente con ese documento.");
+        }
     }
 
-    const existeCorreo = await Paciente.findOne({
-        correo: datos.correo
-    });
+    if (datos.correo) {
+        const existeCorreo = await Paciente.findOne({
+            correo: String(datos.correo).toLowerCase().trim()
+        });
 
-    if (existeCorreo) {
-        throw new Error("El correo ya está registrado.");
+        if (existeCorreo) {
+            throw new Error("El correo ya está registrado.");
+        }
     }
 
     const paciente = new Paciente(datos);

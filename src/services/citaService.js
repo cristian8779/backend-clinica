@@ -9,11 +9,6 @@ const Servicio = require("../models/Servicio");
 const solicitarCita = async (datos) => {
 
     const {
-        nombre,
-        apellido,
-        documento,
-        telefono,
-        correo,
         odontologo,
         servicio,
         fecha,
@@ -21,8 +16,26 @@ const solicitarCita = async (datos) => {
         observaciones
     } = datos;
 
-    // Buscar paciente
-    let paciente = await Paciente.findOne({ documento });
+    const nombre = String(datos.nombre || "").trim();
+    const apellido = String(datos.apellido || "").trim();
+    const telefono = String(datos.telefono || "").trim();
+
+    if (!nombre || !apellido || !telefono) {
+        throw new Error("Nombre, apellido y teléfono son obligatorios.");
+    }
+
+    // Buscar paciente por teléfono + nombre + apellido (sin distinguir
+    // mayúsculas). Solo el teléfono no basta: una familia puede compartirlo.
+    const exacto = (valor) => new RegExp(
+        `^${valor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+        "i"
+    );
+
+    let paciente = await Paciente.findOne({
+        telefono,
+        nombre: exacto(nombre),
+        apellido: exacto(apellido)
+    });
 
     // Si no existe lo crea automáticamente
     if (!paciente) {
@@ -30,9 +43,7 @@ const solicitarCita = async (datos) => {
         paciente = new Paciente({
             nombre,
             apellido,
-            documento,
-            telefono,
-            correo
+            telefono
         });
 
         await paciente.save();
